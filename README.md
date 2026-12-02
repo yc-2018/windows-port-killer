@@ -54,11 +54,14 @@
 
 ## 📥 下载
 
-前往 **[Releases](https://github.com/yc-2018/windows-port-killer/releases)** 下载 `端口占用助手.exe`，双击即用。
+前往 **[Releases](https://github.com/yc-2018/windows-port-killer/releases)** 下载 `PortKiller.exe`，双击即用。
 
 | 文件 | 大小 | 说明 |
 |---|---|---|
-| `端口占用助手.exe` | ~405 KB | 主程序，Windows 10 / 11 直接运行 |
+| `PortKiller.exe` | ~405 KB | 主程序，Windows 10 / 11 直接运行 |
+
+> 文件名是英文的（GitHub 的 Release 资产名经 API 上传时不接受非 ASCII 字符，会被改成 `default.exe`），
+> 但程序界面、窗口标题、文件属性里的产品名称全部是中文，可自行重命名为 `端口占用助手.exe`。
 
 ---
 
@@ -93,7 +96,7 @@
 git clone https://github.com/yc-2018/windows-port-killer.git
 cd windows-port-killer
 powershell -ExecutionPolicy Bypass -File .\build.ps1
-# 产物：dist\端口占用助手.exe
+# 产物：dist\PortKiller.exe
 ```
 
 如需重新生成图标：
