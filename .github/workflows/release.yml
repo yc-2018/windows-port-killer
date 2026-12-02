@@ -66,7 +66,15 @@ jobs:
 
           # 再用 REST API 上传，精确指定中文资产名
           # （gh release create 传文件时走 glob，中文名会被改成 default.exe）
-          $relId = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" --jq .id
+          $relId = ''
+          for ($i = 0; $i -lt 6 -and -not $relId; $i++) {
+            $raw = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" --jq .id 2>$null
+            if ($raw) { $relId = ([string]$raw).Trim() }
+            if (-not $relId) { Start-Sleep -Seconds 3 }
+          }
+          if (-not $relId) { throw "cannot resolve release id for $tag" }
+          Write-Host "release id: $relId"
+
           $name = [uri]::EscapeDataString("端口占用助手.exe")
           gh api --method POST "repos/$env:GITHUB_REPOSITORY/releases/$relId/assets?name=$name" `
             --header "Content-Type: application/octet-stream" `
