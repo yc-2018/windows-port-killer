@@ -1,0 +1,20 @@
+# 编译产物
+dist/
+*.exe
+*.pdb
+*.ilk
+*.exp
+*.lib
+
+# 调试/临时产物
+pk_debug*.txt
+pk_debug*.png
+*.log
+*.tmp
+
+# IDE
+.vs/
+.idea/
+*.user
+*.suo
+*.swp

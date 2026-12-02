@@ -1,0 +1,61 @@
+name: Build & Release
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: Build (Windows)
+    runs-on: windows-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Show environment
+        shell: pwsh
+        run: |
+          Write-Host "runner: $env:PROCESSOR_ARCHITECTURE"
+          Write-Host "csc: $(Test-Path 'C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe')"
+
+      - name: Build
+        shell: pwsh
+        run: |
+          .\build.ps1
+          if ($LASTEXITCODE -ne 0) { throw "build failed" }
+          Get-ChildItem .\dist | Format-Table Name, Length
+
+      - name: Self test (scanner / path parsing)
+        shell: pwsh
+        run: |
+          .\test\TestApp.exe --selftest
+          .\test\TestApp.exe --port 445
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-port-killer
+          path: dist/*.exe
+          if-no-files-found: error
+
+      - name: Create GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $tag = '${{ github.ref_name }}'
+          $files = Get-ChildItem .\dist -Filter *.exe | ForEach-Object { $_.FullName }
+          if (-not $files) { throw "no exe to publish" }
+          gh release create $tag $files `
+            --title "端口占用助手 $tag" `
+            --generate-notes
+          Write-Host "release created: $tag"
