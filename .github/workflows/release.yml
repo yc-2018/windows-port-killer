@@ -53,9 +53,23 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           $tag = '${{ github.ref_name }}'
-          $files = Get-ChildItem .\dist -Filter *.exe | ForEach-Object { $_.FullName }
-          if (-not $files) { throw "no exe to publish" }
-          gh release create $tag $files `
-            --title "端口占用助手 $tag" `
-            --generate-notes
-          Write-Host "release created: $tag"
+          $exe = Get-ChildItem .\dist -Filter *.exe | Select-Object -First 1
+          if (-not $exe) { throw "no exe to publish" }
+
+          # 先建 Release（不带附件）
+          $notes = if (Test-Path .\RELEASE_NOTES.md) { "RELEASE_NOTES.md" } else { $null }
+          if ($notes) {
+            gh release create $tag --title "端口占用助手 $tag" --notes-file $notes
+          } else {
+            gh release create $tag --title "端口占用助手 $tag" --generate-notes
+          }
+
+          # 再用 REST API 上传，精确指定中文资产名
+          # （gh release create 传文件时走 glob，中文名会被改成 default.exe）
+          $relId = gh api "repos/$env:GITHUB_REPOSITORY/releases/tags/$tag" --jq .id
+          $name = [uri]::EscapeDataString("端口占用助手.exe")
+          gh api --method POST "repos/$env:GITHUB_REPOSITORY/releases/$relId/assets?name=$name" `
+            --header "Content-Type: application/octet-stream" `
+            --input $exe.FullName `
+            --jq '{asset: .name, size: .size, url: .browser_download_url}'
+          Write-Host "release published: $tag"
